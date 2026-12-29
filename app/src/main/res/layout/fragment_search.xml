@@ -34,16 +34,29 @@
 
             <EditText
                 android:id="@+id/edit_text"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
+                android:layout_weight="1"
                 android:autofillHints=""
                 android:backgroundTint="@android:color/transparent"
                 android:hint="@string/search"
                 android:inputType="text"
+                android:imeOptions="actionSearch"
                 android:singleLine="true"
                 android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:textSize="20sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/clear_search_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical"
+                android:backgroundTint="@android:color/transparent"
+                android:contentDescription="@string/clear_search"
+                android:visibility="gone"
+                app:icon="@drawable/ic_close"
+                app:iconTint="?attr/colorOnSurfaceVariant" />
 
         </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>

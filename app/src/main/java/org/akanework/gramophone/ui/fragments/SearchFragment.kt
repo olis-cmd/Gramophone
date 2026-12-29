@@ -21,6 +21,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import androidx.core.widget.addTextChangedListener
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import org.akanework.gramophone.R
+import org.akanework.gramophone.logic.MediaLibrarySearch
 import org.akanework.gramophone.logic.closeKeyboard
 import org.akanework.gramophone.logic.enableEdgeToEdgePaddingListener
 import org.akanework.gramophone.logic.showKeyboard
@@ -70,21 +72,13 @@ class SearchFragment : BaseFragment(true) {
                 this, qTitle, mainActivity.reader.songListFlow.combine(searchTextFlow.map {
                     it.trim()
                 }) { list, text ->
-                    list.filter {
-                        // TODO sort results by match quality? (using raw=natural order)
-                        val isMatchingTitle =
-                            it.mediaMetadata.title?.contains(text, true) == true
-                        val isMatchingAlbum =
-                            it.mediaMetadata.albumTitle?.contains(text, true) == true
-                        val isMatchingArtist =
-                            it.mediaMetadata.artist?.contains(text, true) == true
-                        isMatchingTitle || isMatchingAlbum || isMatchingArtist
-                    }
+                    MediaLibrarySearch.filterAndRank(list, text)
                 },
                 isSubFragment = R.id.search, allowDiffUtils = true,
-                rawOrderExposed = Sorter.Type.ByTitleAscending
+                rawOrderExposed = Sorter.Type.NaturalOrder
             )
         val returnButton = rootView.findViewById<Button>(R.id.return_button)
+        val clearSearchButton = rootView.findViewById<Button>(R.id.clear_search_button)
 
         recyclerView.enableEdgeToEdgePaddingListener(ime = true)
         recyclerView.setAppBar(appBarLayout)
@@ -95,8 +89,26 @@ class SearchFragment : BaseFragment(true) {
         recyclerView.fastScroll(songAdapter, songAdapter.itemHeightHelper)
 
         editText.setText(searchTextFlow.value)
+        clearSearchButton.visibility = if (searchTextFlow.value.isEmpty()) View.GONE else View.VISIBLE
         editText.addTextChangedListener { rawText ->
-            searchTextFlow.value = rawText?.toString() ?: ""
+            val text = rawText?.toString().orEmpty()
+            searchTextFlow.value = text
+            clearSearchButton.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+        }
+
+        clearSearchButton.setOnClickListener {
+            editText.text?.clear()
+            editText.requestFocus()
+        }
+
+        editText.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                requireActivity().closeKeyboard(editText)
+                editText.clearFocus()
+                true
+            } else {
+                false
+            }
         }
 
         returnButton.setOnClickListener {

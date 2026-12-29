@@ -126,6 +126,7 @@
 
             <org.akanework.gramophone.ui.components.MarqueeTextView
                 android:id="@+id/full_song_name"
+                android:accessibilityHeading="true"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif"

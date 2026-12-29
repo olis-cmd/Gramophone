@@ -85,6 +85,7 @@
     <string name="refreshed_songs">Refreshed %1$d songs</string>
     <!-- Hint of text field for search -->
     <string name="search">Search</string>
+    <string name="clear_search">Clear search</string>
     <!-- Used to name the list of songs resulting from a search -->
     <string name="search_query">Search: %s</string>
     <!-- Share a song's file with some other app -->
@@ -105,6 +106,11 @@
     <string name="shuffle">Shuffle</string>
     <!-- Tooltip of repeat mode 3-state clickable toggle button -->
     <string name="repeat_mode">Repeat mode</string>
+    <string name="repeat_disabled">Repeat off</string>
+    <string name="repeat_all_enabled">Repeating queue</string>
+    <string name="repeat_one_enabled">Repeating current song</string>
+    <string name="shuffle_enabled">Shuffle on</string>
+    <string name="shuffle_disabled">Shuffle off</string>
     <!-- Used in place of the playlist if the playlist can't be found unexpectedly -->
     <string name="unknown_playlist">Unknown playlist</string>
     <string name="gramophone_crashed" translatable="false">Crash log</string>
@@ -1206,6 +1212,8 @@
     <string name="actions_query_shuffle_specific">shuffle $item_name</string>
     <!-- Tooltip for heart button, meaning to add a song to the favorites list -->
     <string name="favorite">Favorite</string>
+    <string name="favorite_enabled">Added to favorites</string>
+    <string name="favorite_disabled">Not in favorites</string>
     <!-- Tooltip for heart button, meaning to remove a song from the favorites list -->
     <string name="unfavorite">Unfavorite</string>
     <!-- Error notification when user tries to change favourite status of song while the app is in

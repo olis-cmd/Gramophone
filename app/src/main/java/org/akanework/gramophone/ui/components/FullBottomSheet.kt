@@ -1459,6 +1459,12 @@ class FullBottomSheet
                 (mediaMetadata.userRating as? HeartRating)?.isHeart == true
         }
         bottomSheetFavoriteButton.addOnCheckedChangeListener(this) // see onCheckedChanged
+        ViewCompat.setStateDescription(
+            bottomSheetFavoriteButton,
+            context.getString(
+                if (isHeart) R.string.favorite_enabled else R.string.favorite_disabled
+            )
+        )
     }
 
     private fun updateDuration() {
@@ -1488,6 +1494,12 @@ class FullBottomSheet
             if (entry != null)
                 activity.markIsFavoriteStatus(listOf(entry), isChecked)
         }
+        ViewCompat.setStateDescription(
+            bottomSheetFavoriteButton,
+            context.getString(
+                if (isChecked) R.string.favorite_enabled else R.string.favorite_disabled
+            )
+        )
         bottomSheetFavoriteButton.removeOnCheckedChangeListener(this) // see onMediaMetadataChanged
     }
 
@@ -1501,6 +1513,13 @@ class FullBottomSheet
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
         bottomSheetShuffleButton.isChecked = shuffleModeEnabled
+        ViewCompat.setStateDescription(
+            bottomSheetShuffleButton,
+            context.getString(
+                if (shuffleModeEnabled) R.string.shuffle_enabled
+                else R.string.shuffle_disabled
+            )
+        )
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
@@ -1523,6 +1542,15 @@ class FullBottomSheet
                     AppCompatResources.getDrawable(context, R.drawable.ic_repeat)
             }
         }
+        val stateDescription = when (repeatMode) {
+            Player.REPEAT_MODE_ALL -> R.string.repeat_all_enabled
+            Player.REPEAT_MODE_ONE -> R.string.repeat_one_enabled
+            else -> R.string.repeat_disabled
+        }
+        ViewCompat.setStateDescription(
+            bottomSheetLoopButton,
+            context.getString(stateDescription)
+        )
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {

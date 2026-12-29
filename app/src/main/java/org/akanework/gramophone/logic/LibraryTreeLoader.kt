@@ -316,17 +316,8 @@ class LibraryTreeLoader(
         val text = query.trim()
         val list = app.reader.songListFlow.first()
         val sortedList = sortList(list, LibraryAdapterTypes.SEARCH, Sorter(SongAdapter.MediaItemHelper, null))
-        // TODO support focus and sub queries (see MainActivity)
-        if (text == "") return sortedList
-        return sortedList.filter {
-            // TODO sort results by match quality? (using raw=natural order)
-            // TODO this is copied directly from SearchFragment, which should probably call into
-            //  here for its search needs instead in the future
-            val isMatchingTitle = it.mediaMetadata.title?.contains(text, true) == true
-            val isMatchingAlbum = it.mediaMetadata.albumTitle?.contains(text, true) == true
-            val isMatchingArtist = it.mediaMetadata.artist?.contains(text, true) == true
-            isMatchingTitle || isMatchingAlbum || isMatchingArtist
-        }
+        // Keep the configured library sort as the tie-breaker while prioritizing title matches.
+        return MediaLibrarySearch.filterAndRank(sortedList, text)
     }
 
     fun addMediaItems(

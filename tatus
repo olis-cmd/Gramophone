@@ -1,0 +1,273 @@
+[1mdiff --git a/app/src/main/java/org/akanework/gramophone/logic/LibraryTreeLoader.kt b/app/src/main/java/org/akanework/gramophone/logic/LibraryTreeLoader.kt[m
+[1mindex e67815e7..b9d4ac6b 100644[m
+[1m--- a/app/src/main/java/org/akanework/gramophone/logic/LibraryTreeLoader.kt[m
+[1m+++ b/app/src/main/java/org/akanework/gramophone/logic/LibraryTreeLoader.kt[m
+[36m@@ -316,17 +316,8 @@[m [mclass LibraryTreeLoader([m
+         val text = query.trim()[m
+         val list = app.reader.songListFlow.first()[m
+         val sortedList = sortList(list, LibraryAdapterTypes.SEARCH, Sorter(SongAdapter.MediaItemHelper, null))[m
+[31m-        // TODO support focus and sub queries (see MainActivity)[m
+[31m-        if (text == "") return sortedList[m
+[31m-        return sortedList.filter {[m
+[31m-            // TODO sort results by match quality? (using raw=natural order)[m
+[31m-            // TODO this is copied directly from SearchFragment, which should probably call into[m
+[31m-            //  here for its search needs instead in the future[m
+[31m-            val isMatchingTitle = it.mediaMetadata.title?.contains(text, true) == true[m
+[31m-            val isMatchingAlbum = it.mediaMetadata.albumTitle?.contains(text, true) == true[m
+[31m-            val isMatchingArtist = it.mediaMetadata.artist?.contains(text, true) == true[m
+[31m-            isMatchingTitle || isMatchingAlbum || isMatchingArtist[m
+[31m-        }[m
+[32m+[m[32m        // Keep the configured library sort as the tie-breaker while prioritizing title matches.[m
+[32m+[m[32m        return MediaLibrarySearch.filterAndRank(sortedList, text)[m
+     }[m
+ [m
+     fun addMediaItems([m
+[1mdiff --git a/app/src/main/java/org/akanework/gramophone/logic/SearchSuggestionsProvider.kt b/app/src/main/java/org/akanework/gramophone/logic/SearchSuggestionsProvider.kt[m
+[1mindex 63b7a819..f7a9aab0 100644[m
+[1m--- a/app/src/main/java/org/akanework/gramophone/logic/SearchSuggestionsProvider.kt[m
+[1m+++ b/app/src/main/java/org/akanework/gramophone/logic/SearchSuggestionsProvider.kt[m
+[36m@@ -84,28 +84,14 @@[m [mclass SearchSuggestionsProvider : ContentProvider() {[m
+     }[m
+ [m
+     private fun querySuggestions(query: String, limit: Int?): Cursor {[m
+[31m-        // TODO: artists, albums, etc should be searchable too[m
+         return songsToCursor(runBlocking { searchForMediaItem(query) }.let {[m
+[31m-            if (limit != null) it.take(limit) else it[m
+[32m+[m[32m            if (limit != null) it.take(limit.coerceAtLeast(0)) else it[m
+         })[m
+     }[m
+ [m
+     private suspend fun searchForMediaItem(text: String): List<MediaItem> {[m
+[31m-        val text = text.trim()[m
+         val list = context!!.gramophoneApplication.reader.songListFlow.first()[m
+[31m-        // TODO support focus and sub queries (see MainActivity)[m
+[31m-        return if (text == "") list else list.filter {[m
+[31m-            // TODO sort results by match quality? (using raw=natural order)[m
+[31m-            // TODO this is copied directly from SearchFragment and GramophonePlaybackService,[m
+[31m-            //  it should be deduplicated[m
+[31m-            val isMatchingTitle =[m
+[31m-                it.mediaMetadata.title?.contains(text, true) == true[m
+[31m-            val isMatchingAlbum =[m
+[31m-                it.mediaMetadata.albumTitle?.contains(text, true) == true[m
+[31m-            val isMatchingArtist =[m
+[31m-                it.mediaMetadata.artist?.contains(text, true) == true[m
+[31m-            isMatchingTitle || isMatchingAlbum || isMatchingArtist[m
+[31m-        }[m
+[32m+[m[32m        return MediaLibrarySearch.filterAndRank(list, text)[m
+     }[m
+ [m
+     private fun queryCachedShortcut(id: Long): Cursor {[m
+[1mdiff --git a/app/src/main/java/org/akanework/gramophone/ui/components/FullBottomSheet.kt b/app/src/main/java/org/akanework/gramophone/ui/components/FullBottomSheet.kt[m
+[1mindex 6b734827..daa49d48 100644[m
+[1m--- a/app/src/main/java/org/akanework/gramophone/ui/components/FullBottomSheet.kt[m
+[1m+++ b/app/src/main/java/org/akanework/gramophone/ui/components/FullBottomSheet.kt[m
+[36m@@ -1459,6 +1459,12 @@[m [mclass FullBottomSheet[m
+                 (mediaMetadata.userRating as? HeartRating)?.isHeart == true[m
+         }[m
+         bottomSheetFavoriteButton.addOnCheckedChangeListener(this) // see onCheckedChanged[m
+[32m+[m[32m        ViewCompat.setStateDescription([m
+[32m+[m[32m            bottomSheetFavoriteButton,[m
+[32m+[m[32m            context.getString([m
+[32m+[m[32m                if (isHeart) R.string.favorite_enabled else R.string.favorite_disabled[m
+[32m+[m[32m            )[m
+[32m+[m[32m        )[m
+     }[m
+ [m
+     private fun updateDuration() {[m
+[36m@@ -1488,6 +1494,12 @@[m [mclass FullBottomSheet[m
+             if (entry != null)[m
+                 activity.markIsFavoriteStatus(listOf(entry), isChecked)[m
+         }[m
+[32m+[m[32m        ViewCompat.setStateDescription([m
+[32m+[m[32m            bottomSheetFavoriteButton,[m
+[32m+[m[32m            context.getString([m
+[32m+[m[32m                if (isChecked) R.string.favorite_enabled else R.string.favorite_disabled[m
+[32m+[m[32m            )[m
+[32m+[m[32m        )[m
+         bottomSheetFavoriteButton.removeOnCheckedChangeListener(this) // see onMediaMetadataChanged[m
+     }[m
+ [m
+[36m@@ -1501,6 +1513,13 @@[m [mclass FullBottomSheet[m
+ [m
+     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {[m
+         bottomSheetShuffleButton.isChecked = shuffleModeEnabled[m
+[32m+[m[32m        ViewCompat.setStateDescription([m
+[32m+[m[32m            bottomSheetShuffleButton,[m
+[32m+[m[32m            context.getString([m
+[32m+[m[32m                if (shuffleModeEnabled) R.string.shuffle_enabled[m
+[32m+[m[32m                else R.string.shuffle_disabled[m
+[32m+[m[32m            )[m
+[32m+[m[32m        )[m
+     }[m
+ [m
+     override fun onRepeatModeChanged(repeatMode: Int) {[m
+[36m@@ -1523,6 +1542,15 @@[m [mclass FullBottomSheet[m
+                     AppCompatResources.getDrawable(context, R.drawable.ic_repeat)[m
+             }[m
+         }[m
+[32m+[m[32m        val stateDescription = when (repeatMode) {[m
+[32m+[m[32m            Player.REPEAT_MODE_ALL -> R.string.repeat_all_enabled[m
+[32m+[m[32m            Player.REPEAT_MODE_ONE -> R.string.repeat_one_enabled[m
+[32m+[m[32m            else -> R.string.repeat_disabled[m
+[32m+[m[32m        }[m
+[32m+[m[32m        ViewCompat.setStateDescription([m
+[32m+[m[32m            bottomSheetLoopButton,[m
+[32m+[m[32m            context.getString(stateDescription)[m
+[32m+[m[32m        )[m
+     }[m
+ [m
+     override fun onIsPlayingChanged(isPlaying: Boolean) {[m
+[1mdiff --git a/app/src/main/java/org/akanework/gramophone/ui/fragments/SearchFragment.kt b/app/src/main/java/org/akanework/gramophone/ui/fragments/SearchFragment.kt[m
+[1mindex e260199b..58a73dd1 100644[m
+[1m--- a/app/src/main/java/org/akanework/gramophone/ui/fragments/SearchFragment.kt[m
+[1m+++ b/app/src/main/java/org/akanework/gramophone/ui/fragments/SearchFragment.kt[m
+[36m@@ -21,6 +21,7 @@[m [mimport android.os.Bundle[m
+ import android.view.LayoutInflater[m
+ import android.view.View[m
+ import android.view.ViewGroup[m
+[32m+[m[32mimport android.view.inputmethod.EditorInfo[m
+ import android.widget.Button[m
+ import android.widget.EditText[m
+ import androidx.core.widget.addTextChangedListener[m
+[36m@@ -33,6 +34,7 @@[m [mimport kotlinx.coroutines.flow.MutableStateFlow[m
+ import kotlinx.coroutines.flow.combine[m
+ import kotlinx.coroutines.flow.map[m
+ import org.akanework.gramophone.R[m
+[32m+[m[32mimport org.akanework.gramophone.logic.MediaLibrarySearch[m
+ import org.akanework.gramophone.logic.closeKeyboard[m
+ import org.akanework.gramophone.logic.enableEdgeToEdgePaddingListener[m
+ import org.akanework.gramophone.logic.showKeyboard[m
+[36m@@ -70,21 +72,13 @@[m [mclass SearchFragment : BaseFragment(true) {[m
+                 this, qTitle, mainActivity.reader.songListFlow.combine(searchTextFlow.map {[m
+                     it.trim()[m
+                 }) { list, text ->[m
+[31m-                    list.filter {[m
+[31m-                        // TODO sort results by match quality? (using raw=natural order)[m
+[31m-                        val isMatchingTitle =[m
+[31m-                            it.mediaMetadata.title?.contains(text, true) == true[m
+[31m-                        val isMatchingAlbum =[m
+[31m-                            it.mediaMetadata.albumTitle?.contains(text, true) == true[m
+[31m-                        val isMatchingArtist =[m
+[31m-                            it.mediaMetadata.artist?.contains(text, true) == true[m
+[31m-                        isMatchingTitle || isMatchingAlbum || isMatchingArtist[m
+[31m-                    }[m
+[32m+[m[32m                    MediaLibrarySearch.filterAndRank(list, text)[m
+                 },[m
+                 isSubFragment = R.id.search, allowDiffUtils = true,[m
+[31m-                rawOrderExposed = Sorter.Type.ByTitleAscending[m
+[32m+[m[32m                rawOrderExposed = Sorter.Type.NaturalOrder[m
+             )[m
+         val returnButton = rootView.findViewById<Button>(R.id.return_button)[m
+[32m+[m[32m        val clearSearchButton = rootView.findViewById<Button>(R.id.clear_search_button)[m
+ [m
+         recyclerView.enableEdgeToEdgePaddingListener(ime = true)[m
+         recyclerView.setAppBar(appBarLayout)[m
+[36m@@ -95,8 +89,26 @@[m [mclass SearchFragment : BaseFragment(true) {[m
+         recyclerView.fastScroll(songAdapter, songAdapter.itemHeightHelper)[m
+ [m
+         editText.setText(searchTextFlow.value)[m
+[32m+[m[32m        clearSearchButton.visibility = if (searchTextFlow.value.isEmpty()) View.GONE else View.VISIBLE[m
+         editText.addTextChangedListener { rawText ->[m
+[31m-            searchTextFlow.value = rawText?.toString() ?: ""[m
+[32m+[m[32m            val text = rawText?.toString().orEmpty()[m
+[32m+[m[32m            searchTextFlow.value = text[m
+[32m+[m[32m            clearSearchButton.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        clearSearchButton.setOnClickListener {[m
+[32m+[m[32m            editText.text?.clear()[m
+[32m+[m[32m            editText.requestFocus()[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        editText.setOnEditorActionListener { _, actionId, _ ->[m
+[32m+[m[32m            if (actionId == EditorInfo.IME_ACTION_SEARCH) {[m
+[32m+[m[32m                requireActivity().closeKeyboard(editText)[m
+[32m+[m[32m                editText.clearFocus()[m
+[32m+[m[32m                true[m
+[32m+[m[32m            } else {[m
+[32m+[m[32m                false[m
+[32m+[m[32m            }[m
+         }[m
+ [m
+         returnButton.setOnClickListener {[m
+[1mdiff --git a/app/src/main/res/layout/fragment_search.xml b/app/src/main/res/layout/fragment_search.xml[m
+[1mindex 5d03cdf9..016ac28b 100644[m
+[1m--- a/app/src/main/res/layout/fragment_search.xml[m
+[1m+++ b/app/src/main/res/layout/fragment_search.xml[m
+[36m@@ -34,17 +34,30 @@[m
+ [m
+             <EditText[m
+                 android:id="@+id/edit_text"[m
+[31m-                android:layout_width="match_parent"[m
+[32m+[m[32m                android:layout_width="0dp"[m
+                 android:layout_height="wrap_content"[m
+                 android:layout_gravity="center_vertical"[m
+[32m+[m[32m                android:layout_weight="1"[m
+                 android:autofillHints=""[m
+                 android:backgroundTint="@android:color/transparent"[m
+                 android:hint="@string/search"[m
+                 android:inputType="text"[m
+[32m+[m[32m                android:imeOptions="actionSearch"[m
+                 android:singleLine="true"[m
+                 android:textColorHint="?attr/colorOnSurfaceVariant"[m
+                 android:textSize="20sp" />[m
+ [m
+[32m+[m[32m            <com.google.android.material.button.MaterialButton[m
+[32m+[m[32m                android:id="@+id/clear_search_button"[m
+[32m+[m[32m                android:layout_width="48dp"[m
+[32m+[m[32m                android:layout_height="48dp"[m
+[32m+[m[32m                android:layout_gravity="center_vertical"[m
+[32m+[m[32m                android:backgroundTint="@android:color/transparent"[m
+[32m+[m[32m                android:contentDescription="@string/clear_search"[m
+[32m+[m[32m                android:visibility="gone"[m
+[32m+[m[32m                app:icon="@drawable/ic_close"[m
+[32m+[m[32m                app:iconTint="?attr/colorOnSurfaceVariant" />[m
+[32m+[m
+         </LinearLayout>[m
+     </com.google.android.material.appbar.AppBarLayout>[m
+ [m
+[1mdiff --git a/app/src/main/res/layout/full_player.xml b/app/src/main/res/layout/full_player.xml[m
+[1mindex 0fa6a1c4..a2922cab 100644[m
+[1m--- a/app/src/main/res/layout/full_player.xml[m
+[1m+++ b/app/src/main/res/layout/full_player.xml[m
+[36m@@ -126,6 +126,7 @@[m
+ [m
+             <org.akanework.gramophone.ui.components.MarqueeTextView[m
+                 android:id="@+id/full_song_name"[m
+[32m+[m[32m                android:accessibilityHeading="true"[m
+                 android:layout_width="match_parent"[m
+                 android:layout_height="wrap_content"[m
+                 android:fontFamily="sans-serif"[m
+[1mdiff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml[m
+[1mindex 0173690f..f4e0646e 100644[m
+[1m--- a/app/src/main/res/values/strings.xml[m
+[1m+++ b/app/src/main/res/values/strings.xml[m
+[36m@@ -85,6 +85,7 @@[m
+     <string name="refreshed_songs">Refreshed %1$d songs</string>[m
+     <!-- Hint of text field for search -->[m
+     <string name="search">Search</string>[m
+[32m+[m[32m    <string name="clear_search">Clear search</string>[m
+     <!-- Used to name the list of songs resulting from a search -->[m
+     <string name="search_query">Search: %s</string>[m
+     <!-- Share a song's file with some other app -->[m
+[36m@@ -105,6 +106,11 @@[m
+     <string name="shuffle">Shuffle</string>[m
+     <!-- Tooltip of repeat mode 3-state clickable toggle button -->[m
+     <string name="repeat_mode">Repeat mode</string>[m
+[32m+[m[32m    <string name="repeat_disabled">Repeat off</string>[m
+[32m+[m[32m    <string name="repeat_all_enabled">Repeating queue</string>[m
+[32m+[m[32m    <string name="repeat_one_enabled">Repeating current song</string>[m
+[32m+[m[32m    <string name="shuffle_enabled">Shuffle on</string>[m
+[32m+[m[32m    <string name="shuffle_disabled">Shuffle off</string>[m
+     <!-- Used in place of the playlist if the playlist can't be found unexpectedly -->[m
+     <string name="unknown_playlist">Unknown playlist</string>[m
+     <string name="gramophone_crashed" translatable="false">Crash log</string>[m
+[36m@@ -1206,6 +1212,8 @@[m
+     <string name="actions_query_shuffle_specific">shuffle $item_name</string>[m
+     <!-- Tooltip for heart button, meaning to add a song to the favorites list -->[m
+     <string name="favorite">Favorite</string>[m
+[32m+[m[32m    <string name="favorite_enabled">Added to favorites</string>[m
+[32m+[m[32m    <string name="favorite_disabled">Not in favorites</string>[m
+     <!-- Tooltip for heart button, meaning to remove a song from the favorites list -->[m
+     <string name="unfavorite">Unfavorite</string>[m
+     <!-- Error notification when user tries to change favourite status of song while the app is in[m

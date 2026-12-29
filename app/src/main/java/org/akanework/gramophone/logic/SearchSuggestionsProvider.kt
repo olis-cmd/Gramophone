@@ -84,28 +84,14 @@ class SearchSuggestionsProvider : ContentProvider() {
     }
 
     private fun querySuggestions(query: String, limit: Int?): Cursor {
-        // TODO: artists, albums, etc should be searchable too
         return songsToCursor(runBlocking { searchForMediaItem(query) }.let {
-            if (limit != null) it.take(limit) else it
+            if (limit != null) it.take(limit.coerceAtLeast(0)) else it
         })
     }
 
     private suspend fun searchForMediaItem(text: String): List<MediaItem> {
-        val text = text.trim()
         val list = context!!.gramophoneApplication.reader.songListFlow.first()
-        // TODO support focus and sub queries (see MainActivity)
-        return if (text == "") list else list.filter {
-            // TODO sort results by match quality? (using raw=natural order)
-            // TODO this is copied directly from SearchFragment and GramophonePlaybackService,
-            //  it should be deduplicated
-            val isMatchingTitle =
-                it.mediaMetadata.title?.contains(text, true) == true
-            val isMatchingAlbum =
-                it.mediaMetadata.albumTitle?.contains(text, true) == true
-            val isMatchingArtist =
-                it.mediaMetadata.artist?.contains(text, true) == true
-            isMatchingTitle || isMatchingAlbum || isMatchingArtist
-        }
+        return MediaLibrarySearch.filterAndRank(list, text)
     }
 
     private fun queryCachedShortcut(id: Long): Cursor {
